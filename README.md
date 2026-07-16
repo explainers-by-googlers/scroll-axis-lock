@@ -1,185 +1,191 @@
-# Explainer for the TODO API
+# Explainer for `scroll-axis-lock`
 
-**Instructions for the explainer author: Search for "todo" in this repository and update all the
-instances as appropriate. For the instances in `index.bs`, update the repository name, but you can
-leave the rest until you start the specification. Then delete the TODOs and this block of text.**
-
-This proposal is an early design sketch by [TODO: team] to describe the problem below and solicit
-feedback on the proposed solution. It has not been approved to ship in Chrome.
-
-TODO: Fill in the whole explainer template below using https://tag.w3.org/explainers/ as a
-reference. Look for [brackets].
+This proposal introduces the `scroll-axis-lock` CSS property as a solution to letting authors
+opt-out of default scroll axis locking behavior when desired.
 
 ## Proponents
 
-- [Proponent team 1]
-- [Proponent team 2]
-- [etc.]
+- Blink Interactions
 
 ## Participate
-- https://github.com/explainers-by-googlers/[your-repository-name]/issues
-- [Discussion forum]
 
-## Table of Contents [if the explainer is longer than one printed page]
+- GitHub Issue: [w3c/csswg-drafts#13207](https://github.com/w3c/csswg-drafts/issues/13207)
+- Spec Pull Request: [w3c/csswg-drafts#14152](https://github.com/w3c/csswg-drafts/pull/14152)
 
-<!-- Update this table of contents by running `npx doctoc README.md` -->
-<!-- START doctoc generated TOC please keep comment here to allow auto update -->
-<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+## Table of Contents
 
 - [Introduction](#introduction)
-- [Goals](#goals)
-- [Non-goals](#non-goals)
-- [User research](#user-research)
 - [Use cases](#use-cases)
-  - [Use case 1](#use-case-1)
-  - [Use case 2](#use-case-2)
-- [[Potential Solution]](#potential-solution)
-  - [How this solution would solve the use cases](#how-this-solution-would-solve-the-use-cases)
-    - [Use case 1](#use-case-1-1)
-    - [Use case 2](#use-case-2-1)
-- [Detailed design discussion](#detailed-design-discussion)
-  - [[Tricky design choice #1]](#tricky-design-choice-1)
-  - [[Tricky design choice 2]](#tricky-design-choice-2)
+  - [2D Panning Interfaces (Maps, Diagrams, and Infinite Canvases)](#2d-panning-interfaces-maps-diagrams-and-infinite-canvases)
+  - [Swipe-to-Dismiss in 2D (Mobile-like Gestures)](#swipe-to-dismiss-in-2d-mobile-like-gestures)
+- [Current workarounds](#current-workarounds)
+- [Proposed Solution](#proposed-solution)
+  - [The `scroll-axis-lock` property](#the-scroll-axis-lock-property)
+  - [Syntax](#syntax)
+  - [How it solves the use cases](#how-it-solves-the-use-cases)
 - [Considered alternatives](#considered-alternatives)
-  - [[Alternative 1]](#alternative-1)
-  - [[Alternative 2]](#alternative-2)
+  - [Using `touch-action` to disable axis locking](#using-touch-action-to-disable-axis-locking)
+  - [Making `scroll-axis-lock` inherited or viewport-propagated](#making-scroll-axis-lock-inherited-or-viewport-propagated)
+  - [Alternative Property Names (`overflow-axis-lock`)](#alternative-property-names-overflow-axis-lock)
 - [Security and Privacy Considerations](#security-and-privacy-considerations)
 - [Stakeholder Feedback / Opposition](#stakeholder-feedback--opposition)
 - [References & acknowledgements](#references--acknowledgements)
 
-<!-- END doctoc generated TOC please keep comment here to allow auto update -->
+---
 
 ## Introduction
 
-[The "executive summary" or "abstract".
-Explain in a few sentences what the goals of the project are,
-and a brief overview of how the solution works.
-This should be no more than 1-2 paragraphs.]
+Web browsers often "lock" a user's scrolling gesture to a single axis when that gesture starts with significantly more movement in one axis than in the perpendicular axis. In many cases, this behavior improves the user's experience by avoiding accidental scrolls along the perpendicular axis when the user's intent was to scroll only one axis. However, in cases where an author wishes their element to always be diagonally scrollable, this behavior forces the user to either start their gesture at an angle that doesn't trigger the locking or restart their gesture if locking has already kicked in.
 
-## Goals
-
-[What is the **end-user need** which this project aims to address? Make this section short, and
-elaborate in the Use cases section.]
-
-## Non-goals
-
-[If there are "adjacent" goals which may appear to be in scope but aren't,
-enumerate them here. This section may be fleshed out as your design progresses and you encounter necessary technical and other trade-offs.]
-
-## User research
-
-[If any user research has been conducted to inform your design choices,
-discuss the process and findings. User research should be more common than it is.]
+This project addresses this issue by introducing a CSS property, `scroll-axis-lock`, which lets the website author indicate that the web browser should not apply locking to user gesture scrolls on an element.
 
 ## Use cases
 
-[Describe in detail what problems end-users are facing, which this project is trying to solve. A
-common mistake in this section is to take a web developer's or server operator's perspective, which
-makes reviewers worry that the proposal will violate [RFC 8890, The Internet is for End
-Users](https://www.rfc-editor.org/rfc/rfc8890).]
+### 2D Panning Interfaces (Maps, Diagrams, and Infinite Canvases)
 
-### Use case 1
+Web applications that feature 2D panning such as interactive maps, large architectural diagrams, schematics, or infinite canvas design tools (e.g., collaborative whiteboards) rely on freeform diagonal movement. When using native scroll containers for these features, the browser's axis-locking heuristic might constrain the user's ability to freely scroll diagonally.
 
-### Use case 2
+### Swipe-to-Dismiss in 2D (Mobile-like Gestures)
 
-<!-- In your initial explainer, you shouldn't be attached or appear attached to any of the potential
-solutions you describe below this. -->
+Modern mobile applications frequently use gestures where a user can swipe a photo or card vertically to dismiss it, while still allowing some natural horizontal movement. In these cases, the author's intent is for the swiped-away element to be translated away in a manner that closely follows the user's gesture, without being locked strictly to a vertical or horizontal track.
 
-## [Potential Solution]
+## Current workarounds
 
-[For each related element of the proposed solution - be it an additional JS method, a new object, a new element, a new concept etc., create a section which briefly describes it.]
+To achieve the 2D panning and gesture effects described above without native browser support for unlocking scroll axes, developers are forced to bypass native scrolling entirely and implement custom gesture handlers in JavaScript.
 
-```js
-// Provide example code - not IDL - demonstrating the design of the feature.
+This typically involves the following steps:
+1. Setting `touch-action: none` (or preventing default on `touchstart`/`touchmove` events) on the container to disable native browser scroll behavior, thereby avoiding the automatic axis-locking heuristic.
+2. Tracking touch coordinate deltas (`clientX`/`clientY`) or wheel events in JavaScript manually.
+3. Applying these deltas manually to the element using CSS transforms (`translate3d`) or programmatically updating the `scrollTop` and `scrollLeft` offsets.
 
-// If this API can be used on its own to address a user need,
-// link it back to one of the scenarios in the goals section.
+### Code Example: JavaScript Workaround
 
-// If you need to show how to get the feature set up
-// (initialized, or using permissions, etc.), include that too.
+```javascript
+const element = document.querySelector('.pan-element');
+let startX = 0, startY = 0;
+
+element.addEventListener('touchstart', (e) => {
+  startX = e.touches[0].clientX;
+  startY = e.touches[0].clientY;
+});
+
+element.addEventListener('touchmove', (e) => {
+  // Prevent default native scroll and axis-locking
+  e.preventDefault(); 
+  
+  const dx = e.touches[0].clientX - startX;
+  const dy = e.touches[0].clientY - startY;
+  
+  // Apply manual translation
+  element.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+}, { passive: false });
 ```
 
-[Where necessary, provide links to longer explanations of the relevant pre-existing concepts and API.
-If there is no suitable external documentation, you might like to provide supplementary information as an appendix in this document, and provide an internal link where appropriate.]
+### Why this is problematic
 
-[If this is already specced, link to the relevant section of the spec.]
+- **Performance Overhead:** 
+  Because JavaScript gesture handlers run on the browser's main thread, any heavy background script execution can block the gesture, leading to stuttering (jank). Additionally, processing gesture logic in JavaScript introduces input latency compared to native scrolling, which is often handled directly by optimized, dedicated browser threads.
 
-[If spec work is in progress, link to the PR or draft of the spec.]
+- **Developer Overhead and Side-Effects:** 
+  Re-implementing scrolling behavior in JavaScript requires developers to write custom coordinate tracking logic, manually manage gesture state, and coordinate touch interactions with other CSS layouts or animations on the page. If implemented by modifying CSS `transform` rules rather than native scrolling, the developer might have to consider the implications of how this style modification interacts with other scroll-dependent platform features, such as scroll events, scroll snapping, Intersection Observers, or scroll-driven animations.
 
-[If you have more potential solutions in mind, add ## Potential Solution 2, 3, etc. sections.]
+---
 
-### How this solution would solve the use cases
+## Proposed Solution
 
-[If there are a suite of interacting APIs, show how they work together to solve the use cases described.]
+We propose introducing the `scroll-axis-lock` CSS property. This property allows developers to explicitly opt-out of axis locking on scroll containers.
 
-#### Use case 1
+### The `scroll-axis-lock` property
 
-[Description of the end-user scenario]
+- **Name:** `scroll-axis-lock`
+- **Value:** `auto` | `none`
+- **Initial:** `auto`
+- **Applies to:** Scroll containers (or all elements, acting on scroll containers)
+- **Inherited:** No
+- **Computed value:** Specified keyword
+- **Animation Type:** Discrete
 
-```js
-// Sample code demonstrating how to use these APIs to address that scenario.
+### Syntax
+
+```css
+.pan-container {
+  overflow: auto;
+  scroll-axis-lock: none; /* Disable scroll axis locking */
+}
 ```
 
-#### Use case 2
+- **`auto`**: The user agent may apply its default scroll axis locking heuristic to gestures on this element.
+- **`none`**: The user agent must not lock scrolls on the element to a single axis, allowing free 2D scrolling.
 
-[etc.]
+### How it solves the use cases
 
-## Detailed design discussion
+By setting `scroll-axis-lock: none` on a container, the developer ensures that any gesture starting on that element will scroll in both X and Y dimensions simultaneously, preserving the exact diagonal vector of the user's input from the very beginning of the gesture.
 
-### [Tricky design choice #1]
+#### Example: 2D Map Container
 
-[Talk through the tradeoffs in coming to the specific design point you want to make.]
+```html
+<div class="map-viewport">
+  <div class="map-content">...</div>
+</div>
 
-```js
-// Illustrated with example code.
+<style>
+.map-viewport {
+  width: 100vw;
+  height: 100vh;
+  overflow: auto;
+  /* Ensure diagonal panning works immediately on touch/trackpad */
+  scroll-axis-lock: none;
+}
+.map-content {
+  width: 5000px;
+  height: 5000px;
+}
+</style>
 ```
 
-[This may be an open question,
-in which case you should link to any active discussion threads.]
-
-### [Tricky design choice 2]
-
-[etc.]
+---
 
 ## Considered alternatives
 
-[This should include as many alternatives as you can,
-from high level architectural decisions down to alternative naming choices.]
+### Using `touch-action` to disable axis locking
 
-### [Alternative 1]
+We considered whether we could leverage the `touch-action` property to solve this, either by overloading existing values (like `pan-x pan-y`) or adding a new keyword (such as `pan-free`). However, we decided against this for two reasons:
 
-[Describe an alternative which was considered,
-and why you decided against it.]
+- **Semantic Mismatch (Gesture Filtering vs. Scroll Heuristics):**
+  The `touch-action` property is designed to filter *whether* the browser should intercept a touchscreen gesture. Once the browser begins executing a panning gesture, the scrolling heuristics (such as axis locking) are governed by the scrolling engine (CSS Overflow), not by input event filtering. Conflating these two stages of input handling would overload the purpose of `touch-action`.
 
-### [Alternative 2]
+- **Input Modality Constraints (Direct Touch vs. Trackpad/Wheel):**
+  The `touch-action` property only governs direct touchscreen interactions. It has no effect on mouse wheel or trackpad scrolling (which rely on scroll/wheel events).
 
-[etc.]
+By defining `scroll-axis-lock` as a CSS Overflow property, we ensure it applies consistently across all input modalities (touchscreen, trackpad, and mouse wheel).
+
+### Making `scroll-axis-lock` inherited or viewport-propagated
+
+We considered making `scroll-axis-lock` an inherited property, or having it propagate from the `body` or `html` elements to the viewport (similar to how `overflow` propagates).
+
+However, we decided against inheritance because different scrollable components inside a page may require different locking behaviors (e.g., an article text container using `auto` inside a larger map application using `none`). 
+
+### Alternative Property Names (`overflow-axis-lock`)
+
+The property was initially proposed as `overflow-axis-lock` (aligned with the `overflow` property). However, the CSS Working Group resolved to use the `scroll-` prefix (specifically `scroll-axis-lock`) because this property describes the scrolling behavior and gesture handling rather than the layout/clipping behavior defined by `overflow`. This is also more consistent with properties like `scroll-snap-type` and `scroll-behavior`.
+
+---
 
 ## Security and Privacy Considerations
 
-[Describe any interesting answers you give to the [Security and Privacy Self-Review
-Questionnaire](https://www.w3.org/TR/security-privacy-questionnaire/) and any interesting ways that
-your feature interacts with [Chromium's Web Platform Security
-Guidelines](https://chromium.googlesource.com/chromium/src/+/master/docs/security/web-platform-security-guidelines.md).]
+This property does not expose any new hardware sensors, user identity, or cross-origin information. It only alters the threshold heuristics used to trigger scrolling on a container based on pointer inputs the page is already authorized to receive. The feature respects standard same-origin boundaries and does not leak scroll state or content across origins.
+
+---
 
 ## Stakeholder Feedback / Opposition
 
-[Implementors and other stakeholders may already have publicly stated positions on this work. If you can, list them here with links to evidence as appropriate.]
+See CSS Working Group Issue [13207](https://github.com/w3c/csswg-drafts/issues/13207) for 
+- Working Group [Resolution](https://github.com/w3c/csswg-drafts/issues/13207#issuecomment-3808193000)
+- Supporting [Comment](https://github.com/w3c/csswg-drafts/issues/13207#issuecomment-3746914407).
 
-- [Implementor A] : Positive
-- [Stakeholder B] : No signals
-- [Implementor C] : Negative
-
-[If appropriate, explain the reasons given by other implementors for their concerns.]
+---
 
 ## References & acknowledgements
 
-[Your design will change and be informed by many people; acknowledge them in an ongoing way! It helps build community and, as we only get by through the contributions of many, is only fair.]
-
-[Unless you have a specific reason not to, these should be in alphabetical order.]
-
-Many thanks for valuable feedback and advice from:
-
-- [Person 1]
-- [Person 2]
-- [etc.]
+Many thanks to the CSS Working Group members for their valuable feedback, in particular:
+- Robert Flack (flackr) for proposing and driving the initial issue.
