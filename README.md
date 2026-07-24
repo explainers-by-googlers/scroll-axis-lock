@@ -28,6 +28,7 @@ opt-out of default scroll axis locking behavior when desired.
   - [Making `scroll-axis-lock` inherited or viewport-propagated](#making-scroll-axis-lock-inherited-or-viewport-propagated)
   - [Alternative Property Names (`overflow-axis-lock`)](#alternative-property-names-overflow-axis-lock)
 - [Security and Privacy Considerations](#security-and-privacy-considerations)
+- [Accessibility Considerations](#accessibility-considerations)
 - [Stakeholder Feedback / Opposition](#stakeholder-feedback--opposition)
 - [References & acknowledgements](#references--acknowledgements)
 
@@ -174,6 +175,24 @@ The property was initially proposed as `overflow-axis-lock` (aligned with the `o
 ## Security and Privacy Considerations
 
 This property does not expose any new hardware sensors, user identity, or cross-origin information. It only alters the threshold heuristics used to trigger scrolling on a container based on pointer inputs the page is already authorized to receive. The feature respects standard same-origin boundaries and does not leak scroll state or content across origins.
+
+---
+
+## Accessibility Considerations
+
+This property affects how the browser responds to scrolling gestures, which can influence a user's overall scrolling experience.
+
+### Smoother 2D Navigation
+On 2D panning areas like maps and large canvases or images, the browser's default axis locking can introduce some friction into the scrolling experience. When this happens, it is often not the behavior the website author intended, and it adds a small burden on the user to overcome that locking friction to move diagonally. 
+
+Setting `scroll-axis-lock: none` helps by letting diagonal movement work smoothly from the start of the gesture, removing this extra friction.
+
+### Risks and Mitigations
+Default axis locking is a helpful feature for users who find it difficult to swipe in a straight line, as it keeps the content from sliding sideways while they are reading unidirectional feeds or articles.
+
+To ensure we don't accidentally disrupt this:
+*   **Opt-in by default:** The property defaults to `auto`, so existing pages will continue to use the browser's stabilizing axis lock by default.
+*   **Limited impact on unidirectional content:** Even if a developer sets `scroll-axis-lock: none` on a unidirectional scroll container (one that only overflows vertically or horizontally), it is unlikely to degrade the experience. Since there is no content overflowing in the perpendicular direction, the browser cannot scroll that way, preventing drift.
 
 ---
 
